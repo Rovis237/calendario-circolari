@@ -35,7 +35,10 @@ export default function App() {
     try {
       const testo = await leggiFile(file)
       const dati = analizza(testo)
-      setBozza({ ...dati, per: perChi(dati.destinatari) })
+      setBozza({ ...dati, eventi: dati.eventi.map((ev) => {
+        const daFrase = perChi(ev.frase)
+        return { ...ev, per: daFrase !== 'tutti' ? daFrase : perChi(dati.destinatari) }
+      }) })
       setMessaggio(!testo.trim() ? 'Il file non contiene testo (forse è una scansione).'
         : dati.eventi.length ? '' : 'Nessuna data trovata: aggiungila a mano.')
     } catch {
@@ -43,8 +46,8 @@ export default function App() {
     }
   }
 
-  const nuovo = { titolo: '', data: '', ora: '' }
-  const manuale = () => setBozza({ numero: '', oggetto: '', destinatari: '', per: 'tutti', eventi: [nuovo] })
+  const nuovo = { titolo: '', data: '', ora: '', per: 'tutti' }
+  const manuale = () => setBozza({ numero: '', oggetto: '', destinatari: '', eventi: [nuovo] })
   const modifica = (i, campo, valore) =>
     setBozza({ ...bozza, eventi: bozza.eventi.map((ev, j) => (j === i ? { ...ev, [campo]: valore } : ev)) })
 
@@ -53,9 +56,9 @@ export default function App() {
     setEventi([...eventi, ...bozza.eventi.map((ev) => ({
       id: crypto.randomUUID(),
       title: bozza.numero ? `Circ. ${bozza.numero}: ${ev.titolo}` : ev.titolo,
-      per: bozza.per,
+      per: ev.per,
       dettagli: [
-        `Per: ${bozza.per}`,
+        `Per: ${ev.per}`,
         bozza.numero ? `Circ. ${bozza.numero}: ${ev.titolo}` : ev.titolo,
         `Data: ${ev.data.split('-').reverse().join('/')}${ev.ora ? ` alle ${ev.ora}` : ''}`,
         bozza.destinatari && `Destinatari: ${bozza.destinatari}`,
@@ -87,18 +90,16 @@ export default function App() {
         <form onSubmit={salva}>
           <h2>Controlla i dati</h2>
           {bozza.destinatari && <p>Destinatari: {bozza.destinatari}</p>}
-          <label>Rivolto a{' '}
-            <select value={bozza.per} onChange={(e) => setBozza({ ...bozza, per: e.target.value })}>
-              <option value="tutti">Tutti</option>
-              <option value="docenti">Docenti</option>
-              <option value="studenti">Studenti</option>
-            </select>
-          </label>
           {bozza.eventi.map((ev, i) => (
             <div className="riga" key={i}>
               <input aria-label="Titolo" placeholder="Titolo" required value={ev.titolo} onChange={(e) => modifica(i, 'titolo', e.target.value)} />
               <input aria-label="Data" type="date" required value={ev.data} onChange={(e) => modifica(i, 'data', e.target.value)} />
               <input aria-label="Ora" type="time" value={ev.ora} onChange={(e) => modifica(i, 'ora', e.target.value)} />
+              <select aria-label="Rivolto a" value={ev.per} onChange={(e) => modifica(i, 'per', e.target.value)}>
+                <option value="tutti">Tutti</option>
+                <option value="docenti">Docenti</option>
+                <option value="studenti">Studenti</option>
+              </select>
               <button type="button" onClick={() => setBozza({ ...bozza, eventi: bozza.eventi.filter((_, j) => j !== i) })}>Togli</button>
             </div>
           ))}
@@ -123,7 +124,7 @@ export default function App() {
         locale={itLocale}
         height="auto"
         headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' }}
-        events={eventi.filter((ev) => filtro === 'tutti' || !ev.per || ev.per === 'tutti' || ev.per === filtro)}
+        events={eventi.filter((ev) => filtro === 'tutti' || ev.per === filtro)}
         eventDisplay="block"
         dayMaxEvents={3}
         firstDay={1}
