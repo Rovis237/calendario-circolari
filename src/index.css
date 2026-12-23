@@ -36,3 +36,7 @@ form > button { margin: 0 8px 8px 0; }
   .fc { padding: 8px; font-size: .75rem; }
   .fc .fc-toolbar-title { font-size: 1.1rem; }
 }
+
+select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--linea); background: white; color: var(--testo); }
+.filtri button { background: white; color: var(--blu); }
+.filtri button[aria-pressed="true"] { background: var(--blu); color: white; }

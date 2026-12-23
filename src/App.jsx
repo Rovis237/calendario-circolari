@@ -10,7 +10,16 @@ const carica = () => {
   try { return JSON.parse(localStorage.getItem('eventi')) || [] } catch { return [] }
 }
 
+// a chi è rivolto l'evento, in base ai destinatari della circolare
+const perChi = (testo) => {
+  const docenti = /docent|prof/i.test(testo)
+  const studenti = /student|alunn/i.test(testo)
+  if (docenti === studenti) return 'tutti'
+  return docenti ? 'docenti' : 'studenti'
+}
+
 export default function App() {
+  const [filtro, setFiltro] = useState('tutti')
   const [eventi, setEventi] = useState(carica)
   const [bozza, setBozza] = useState(null)
   const [messaggio, setMessaggio] = useState('')
@@ -26,7 +35,7 @@ export default function App() {
     try {
       const testo = await leggiFile(file)
       const dati = analizza(testo)
-      setBozza(dati)
+      setBozza({ ...dati, per: perChi(dati.destinatari) })
       setMessaggio(!testo.trim() ? 'Il file non contiene testo (forse è una scansione).'
         : dati.eventi.length ? '' : 'Nessuna data trovata: aggiungila a mano.')
     } catch {
@@ -35,7 +44,7 @@ export default function App() {
   }
 
   const nuovo = { titolo: '', data: '', ora: '' }
-  const manuale = () => setBozza({ numero: '', oggetto: '', destinatari: '', eventi: [nuovo] })
+  const manuale = () => setBozza({ numero: '', oggetto: '', destinatari: '', per: 'tutti', eventi: [nuovo] })
   const modifica = (i, campo, valore) =>
     setBozza({ ...bozza, eventi: bozza.eventi.map((ev, j) => (j === i ? { ...ev, [campo]: valore } : ev)) })
 
@@ -44,7 +53,9 @@ export default function App() {
     setEventi([...eventi, ...bozza.eventi.map((ev) => ({
       id: crypto.randomUUID(),
       title: bozza.numero ? `Circ. ${bozza.numero}: ${ev.titolo}` : ev.titolo,
+      per: bozza.per,
       dettagli: [
+        `Per: ${bozza.per}`,
         bozza.numero ? `Circ. ${bozza.numero}: ${ev.titolo}` : ev.titolo,
         `Data: ${ev.data.split('-').reverse().join('/')}${ev.ora ? ` alle ${ev.ora}` : ''}`,
         bozza.destinatari && `Destinatari: ${bozza.destinatari}`,
@@ -76,6 +87,13 @@ export default function App() {
         <form onSubmit={salva}>
           <h2>Controlla i dati</h2>
           {bozza.destinatari && <p>Destinatari: {bozza.destinatari}</p>}
+          <label>Rivolto a{' '}
+            <select value={bozza.per} onChange={(e) => setBozza({ ...bozza, per: e.target.value })}>
+              <option value="tutti">Tutti</option>
+              <option value="docenti">Docenti</option>
+              <option value="studenti">Studenti</option>
+            </select>
+          </label>
           {bozza.eventi.map((ev, i) => (
             <div className="riga" key={i}>
               <input aria-label="Titolo" placeholder="Titolo" required value={ev.titolo} onChange={(e) => modifica(i, 'titolo', e.target.value)} />
@@ -90,6 +108,14 @@ export default function App() {
         </form>
       )}
 
+      <div className="azioni filtri" role="group" aria-label="Filtra gli eventi">
+        {['tutti', 'docenti', 'studenti'].map((v) => (
+          <button key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>
+            {v[0].toUpperCase() + v.slice(1)}
+          </button>
+        ))}
+      </div>
+
       <FullCalendar
         ref={calendario}
         plugins={[dayGridPlugin, timeGridPlugin]}
@@ -97,7 +123,7 @@ export default function App() {
         locale={itLocale}
         height="auto"
         headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' }}
-        events={eventi}
+        events={eventi.filter((ev) => filtro === 'tutti' || !ev.per || ev.per === 'tutti' || ev.per === filtro)}
         eventDisplay="block"
         dayMaxEvents={3}
         firstDay={1}
