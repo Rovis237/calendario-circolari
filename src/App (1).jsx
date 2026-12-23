@@ -98,6 +98,9 @@ export default function App() {
         height="auto"
         headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' }}
         events={eventi}
+        eventDisplay="block"
+        dayMaxEvents={3}
+        firstDay={1}
         eventDidMount={({ el, event }) => { el.title = event.extendedProps.dettagli || event.title }}
         eventClick={({ event }) => {
           if (confirm(`${event.extendedProps.dettagli || event.title}\n\nVuoi eliminare questo evento?`)) {
